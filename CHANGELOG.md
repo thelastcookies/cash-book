@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/thelastcookies/cash-book/compare/v0.3.0...v0.4.0) (2026-12-08)
+
+
+### Features
+
+* 新增记录查询功能 ([2668195](https://github.com/thelastcookies/cash-book/commit/2668195ec0b875b0f3649215b04f9a4bf0ada09e))
+
 ## [0.3.0](https://github.com/thelastcookies/cash-book/compare/v0.2.0...v0.3.0) (2026-11-24)
 
 
