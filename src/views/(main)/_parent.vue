@@ -4,6 +4,7 @@ const router = useRouter();
 
 const tabs = [
   { title: '记账', path: '/' },
+  { title: '查询', path: '/query' },
   { title: '分析', path: '/analysis' },
   { title: '我', path: '/me' },
 ];
@@ -21,7 +22,8 @@ const activePath = computed<string>({
         <van-tab v-for="tab in tabs" :key="tab.path" :title="tab.title" :name="tab.path" />
       </van-tabs>
     </header>
-    <main class="flex-1 min-h-0 overflow-hidden">
+    <!-- relative 供子页面绝对定位撑满并扣除 header 高度 -->
+    <main class="relative flex-1 min-h-0 overflow-hidden">
       <router-view v-slot="{ Component }">
         <keep-alive>
           <component :is="Component" />

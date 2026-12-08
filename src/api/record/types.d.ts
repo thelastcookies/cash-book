@@ -1,8 +1,13 @@
 import type { BasePaginationRequest } from '@/api/types';
 
 export interface GetRecordQuery extends BasePaginationRequest {
-  record?: string;
+  /** 关键词，对 record 字段做模糊匹配 */
+  keyword?: string;
   amount?: number;
+  /** 开始时间（含），按 createdAt 过滤；支持年月日（2026-12-01）或年月日时分（2026-12-01 09:30） */
+  startTime?: string;
+  /** 结束时间（含），按 createdAt 过滤；支持年月日（2026-12-01）或年月日时分（2026-12-01 09:30） */
+  endTime?: string;
 }
 
 export interface RecordRecord {

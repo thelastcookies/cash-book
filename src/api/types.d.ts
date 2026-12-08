@@ -13,6 +13,7 @@ export interface BasePaginationRequest {
 export interface PaginatedData<T> {
   list: T[];
   total: number;
-  page: number;
-  pageSize: number;
+  /** 启用分页时返回；未传分页参数（批量查询）时为 undefined */
+  page?: number;
+  pageSize?: number;
 }

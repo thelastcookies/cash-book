@@ -10,6 +10,8 @@ const rules: Rule<Object>[] = [];
  * 快捷方式
  */
 const shortcuts: UserShortcuts = [
+  // 隐藏滚动条：不占布局宽度，触摸滚动交互不受影响
+  ['hide-scrollbar', '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden'],
 ];
 
 /**
