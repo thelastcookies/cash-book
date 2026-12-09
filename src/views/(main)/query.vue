@@ -175,6 +175,8 @@ const handleDelete = async (id: number) => {
         </van-cell-group>
       </template>
     </div>
+    <!-- 回到顶部：随页面滚动超过阈值后显示 -->
+    <van-back-top right="20" bottom="20" />
     <van-popup v-model:show="showCalendar" position="bottom" round :style="{ height: '85%' }">
       <div class="flex flex-col h-full">
         <div class="shrink-0 flex gap-2 px-4 py-3">
