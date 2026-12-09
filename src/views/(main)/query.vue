@@ -88,6 +88,27 @@ const groupedRecords = computed(() => {
     items,
   }));
 });
+
+const handleToggleReimbursed = async (record: RecordRecord) => {
+  const res = await updateRecord(record.id, { isReimbursed: !record.isReimbursed });
+  if (res.success) {
+    record.isReimbursed = !record.isReimbursed;
+    showToast(record.isReimbursed ? '已标记报销' : '已取消报销');
+  } else {
+    showToast(res.msg || '更新失败');
+  }
+};
+
+/** 删除记录后按当前查询条件重新查询 */
+const handleDelete = async (id: number) => {
+  const res = await deleteRecord(id);
+  if (res.success) {
+    showToast('删除成功');
+    await onQuery();
+  } else {
+    showToast(res.msg || '删除失败');
+  }
+};
 </script>
 
 <template>
@@ -130,13 +151,27 @@ const groupedRecords = computed(() => {
           :key="group.date"
           :title="group.label"
         >
-          <van-cell
-            v-for="record in group.items"
-            :key="record.id"
-            :title="record.record || '未命名'"
-            :value="`¥${(record.amount ?? 0).toFixed(2)}`"
-            :label="dayjs(record.createdAt).format('HH:mm')"
-          />
+          <van-swipe-cell v-for="record in group.items" :key="record.id">
+            <van-cell
+              :title="record.record || '未命名'"
+              :value="`¥${(record.amount ?? 0).toFixed(2)}`"
+              :label="dayjs(record.createdAt).format('HH:mm')"
+              :title-class="record.isReimbursed ? 'line-through decoration-#909090' : ''"
+              :value-class="record.isReimbursed ? 'line-through decoration-#606060' : ''"
+            />
+            <template #left>
+              <van-button
+                square
+                :type="record.isReimbursed ? 'warning' : 'primary'"
+                :text="record.isReimbursed ? '取消报销' : '标记报销'"
+                class="h-full!"
+                @click="handleToggleReimbursed(record)"
+              />
+            </template>
+            <template #right>
+              <van-button square type="danger" text="删除" class="h-full!" @click="handleDelete(record.id)" />
+            </template>
+          </van-swipe-cell>
         </van-cell-group>
       </template>
     </div>

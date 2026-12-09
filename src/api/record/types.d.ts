@@ -16,10 +16,19 @@ export interface RecordRecord {
   updatedAt: string;
   record?: string;
   amount?: number;
+  isReimbursed?: boolean;
 }
 
 export interface RecordRequestRecord {
   createdAt: Date;
   record?: string;
   amount?: number;
+}
+
+/** 更新记录请求：id 通过 URL 路径传递，body 中仅需携带待更新的字段 */
+export interface RecordUpdateRequestRecord {
+  createdAt?: Date;
+  record?: string;
+  amount?: number;
+  isReimbursed?: boolean;
 }

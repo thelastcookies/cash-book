@@ -59,6 +59,16 @@ const init = async () => {
   });
 };
 
+const handleToggleReimbursed = async (record: RecordRecord) => {
+  const res = await updateRecord(record.id, { isReimbursed: !record.isReimbursed });
+  if (res.success) {
+    record.isReimbursed = !record.isReimbursed;
+    showToast(record.isReimbursed ? '已标记报销' : '已取消标记');
+  } else {
+    showToast(res.msg || '更新失败');
+  }
+};
+
 const handleDelete = async (id: number) => {
   const res = await deleteRecord(id);
   if (res.success) {
@@ -108,7 +118,18 @@ const onSubmit = async () => {
               :title="record.record || '未命名'"
               :value="`¥${(record.amount ?? 0).toFixed(2)}`"
               :label="dayjs(record.createdAt).format('HH:mm')"
+              :title-class="record.isReimbursed ? 'line-through decoration-#909090' : ''"
+              :value-class="record.isReimbursed ? 'line-through decoration-#606060' : ''"
             />
+            <template #left>
+              <van-button
+                square
+                :type="record.isReimbursed ? 'warning' : 'primary'"
+                :text="record.isReimbursed ? '取消标记' : '标记报销'"
+                class="h-full!"
+                @click="handleToggleReimbursed(record)"
+              />
+            </template>
             <template #right>
               <van-button square type="danger" text="删除" class="h-full!" @click="handleDelete(record.id)" />
             </template>
@@ -116,7 +137,6 @@ const onSubmit = async () => {
         </van-cell-group>
       </van-pull-refresh>
     </div>
-
     <div class="shrink-0 bg-white border-t border-#ebedf0 pb-12">
       <van-form @submit="onSubmit" class="mt-2">
         <van-cell-group inset>
@@ -128,13 +148,11 @@ const onSubmit = async () => {
             placeholder="选择时间"
             @click="showDatePicker = true"
           />
-
           <van-field
             v-model="formData.item"
             label="条目"
             placeholder="请输入记账条目"
           />
-
           <van-field
             v-model="formData.amount"
             label="金额"
@@ -142,7 +160,6 @@ const onSubmit = async () => {
             placeholder="请输入金额"
           />
         </van-cell-group>
-
         <div class="mt-3 mx-4">
           <van-button type="primary" block native-type="submit">
             确认
@@ -150,7 +167,6 @@ const onSubmit = async () => {
         </div>
       </van-form>
     </div>
-
     <van-popup v-model:show="showDatePicker" position="bottom" round>
       <van-picker-group
         title="选择时间"

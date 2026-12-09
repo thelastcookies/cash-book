@@ -1,5 +1,5 @@
 import type { BaseResponseBody, PaginatedData } from '@/api/types'
-import type { GetRecordQuery, RecordRecord, RecordRequestRecord } from '@/api/record/types'
+import type { GetRecordQuery, RecordRecord, RecordRequestRecord, RecordUpdateRequestRecord } from '@/api/record/types'
 
 export const getRecords = (params: GetRecordQuery) => {
   return useGet<BaseResponseBody<PaginatedData<RecordRecord>>, GetRecordQuery>(
@@ -17,6 +17,13 @@ export const getRecordById = (id: number) => {
 export const saveRecord = (data: RecordRequestRecord) => {
   return usePost<BaseResponseBody<RecordRecord>, RecordRequestRecord>(
     `${BASE_URL}/api/record`,
+    data,
+  );
+};
+
+export const updateRecord = (id: number, data: RecordUpdateRequestRecord) => {
+  return usePut<BaseResponseBody<RecordRecord>, RecordUpdateRequestRecord>(
+    `${BASE_URL}/api/record/${id}`,
     data,
   );
 };
