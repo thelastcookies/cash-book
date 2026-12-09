@@ -6,11 +6,15 @@
   font-family: 'Square721 BT-Italic';
   src: url('./Square721 BT-Italic.ttf');
 }
+@font-face {
+  font-family: 'D-DIN';
+  src: url('./D-DIN-Bold.ttf');
+}
 
 .number-font {
   font-family: Square721 BT-roman, serif;
 }
 
-.smiley-font {
-  font-family: SmileySans-Oblique, serif;
+.d-din-font {
+  font-family: D-DIN, serif;
 }

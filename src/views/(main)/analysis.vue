@@ -1,9 +1,298 @@
 <script setup lang="ts">
+import * as echarts from 'echarts';
+import type { PickerOption } from 'vant';
+import type { GetRecordQuery, RecordMonthlyStat, RecordRecord } from '@/api/record/types';
 
+const now = dayjs();
+
+/** 最早数据月份：与查询页的最小时间（2024-04-01）保持一致 */
+const MIN_MONTH = dayjs('2024-04-01').startOf('month');
+
+/** 可选月份选项：从当前月往前逐月列出，直到最早数据月份 */
+const monthOptions: PickerOption[] = (() => {
+  const options: PickerOption[] = [];
+  let cursor = now.startOf('month');
+  while (!cursor.isBefore(MIN_MONTH)) {
+    const label = cursor.format('YYYY年M月');
+    options.push({ text: label, value: label });
+    cursor = cursor.subtract(1, 'month');
+  }
+  return options;
+})();
+
+/** 单列月份选择器的列定义 */
+const monthColumns = [monthOptions];
+
+/** 选中的统计月份，默认当前月 */
+const selectedMonth = ref(now.format('YYYY年M月'));
+/** 传给 Picker 的选中值：单向传入，仅在确认回调中更新，避免滚动过程中就触发数据刷新 */
+const selectedValues = computed(() => [selectedMonth.value]);
+const showMonthPicker = ref(false);
+
+/** Picker 确认回调：提交选择并关闭弹窗 */
+const onPickerConfirm = ({ selectedValues: values }: { selectedValues: Array<string | number> }) => {
+  const value = values[0];
+  if (value !== undefined) {
+    selectedMonth.value = String(value);
+  }
+  showMonthPicker.value = false;
+};
+
+/** 根据所选月份解析统计年份：无论选 1～12 月，均展示该年份的全年数据 */
+const statYear = computed(() => selectedMonth.value.slice(0, 4));
+/** 所选月份的月份数字（1-12），从「2026年12月」格式中解析 */
+const selectedMonthNum = computed(() => Number(selectedMonth.value.match(/年(\d+)月/)?.[1] ?? 0));
+
+const chartEl = ref<HTMLDivElement>();
+let chart: echarts.ECharts | null = null;
+/** 所选年份的月度统计，用于计算与上月的消费对比 */
+const monthlyStats = ref<RecordMonthlyStat[]>([]);
+
+/** 柱体颜色：普通柱体为 Vant 主题蓝降低透明度后的浅蓝，选中柱体与标签用 Vant 主题蓝 */
+const BAR_COLOR = 'rgba(25, 137, 250, 0.4)';
+const BAR_COLOR_ACTIVE = '#1989FA';
+/** 柱体宽度上限，与各系列的 barMaxWidth 保持一致 */
+const BAR_WIDTH = 14;
+
+/** 拉取所选年份的月度统计并渲染柱形图 */
+const renderChart = async () => {
+  if (!chart) return;
+  const { success, data, msg } = await getRecordStatistics({ year: statYear.value });
+  if (!success) {
+    showToast(msg || '获取统计失败');
+    return;
+  }
+  const monthlyTotals = data ?? [];
+  monthlyStats.value = monthlyTotals;
+  // 固定 y 轴上界：占位柱按此高度顶到图表顶部，同时为顶部标签预留展示空间
+  const maxTotal = Math.max(...monthlyTotals.map((item) => item.total), 0);
+  const yMax = maxTotal > 0 ? maxTotal * 1.25 : 100;
+  // 选中月份的总消费金额，用于图表顶部标签展示
+  const selectedTotal = monthlyTotals.find((item) => item.month === selectedMonthNum.value)?.total ?? 0;
+  const seriesData = monthlyTotals.map((item) => {
+    const isCurrent = item.month === selectedMonthNum.value;
+    return {
+      value: item.total,
+      itemStyle: { color: isCurrent ? BAR_COLOR_ACTIVE : BAR_COLOR },
+    };
+  });
+  // 标签水平偏移：首尾月份的柱体贴近图表边缘，标签向图内平移半个柱宽避免被画布裁剪，其余月份不偏移
+  const labelOffsetX: number =
+    selectedMonthNum.value === 1 ? BAR_WIDTH : selectedMonthNum.value === monthlyTotals.length ? - BAR_WIDTH : 0;
+  // 占位系列数据：每个月份一根与图表上界齐平的透明柱体，作为整列高度的点击热区；选中月份额外挂载顶部标签
+  const ghostData = monthlyTotals.map((item) => {
+    const isCurrent = item.month === selectedMonthNum.value;
+    return {
+      value: yMax,
+      itemStyle: { color: 'transparent' },
+      label: isCurrent
+        ? {
+          show: true,
+          position: 'top' as const,
+          offset: [labelOffsetX, 0],
+          distance: 4,
+          formatter: `¥${selectedTotal}`,
+          backgroundColor: BAR_COLOR_ACTIVE,
+          color: '#FFF',
+          padding: [3, 6] as [number, number],
+          borderRadius: 4,
+        }
+        : undefined,
+    };
+  });
+  chart.setOption({
+    // 柱状图必须显式声明坐标轴；y 轴仅用于数据映射，不做视觉展示
+    yAxis: { show: false, max: yMax },
+    xAxis: {
+      type: 'category',
+      data: monthlyTotals.map((item) => `${item.month}月`),
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: '#969799' },
+    },
+    grid: { left: 12, right: 12, top: 36, bottom: 28 },
+    series: [
+      {
+        name: '总消费',
+        type: 'bar',
+        data: seriesData,
+        barMaxWidth: BAR_WIDTH,
+        // 柱体圆角贴合 Vant 圆角风格
+        itemStyle: { borderRadius: 8 },
+      },
+      {
+        // 占位系列：透明柱体与主柱体同槽重叠，整列高度均可响应点击；关闭动画，让标签直接出现
+        type: 'bar',
+        barGap: '-100%',
+        animation: false,
+        barMaxWidth: BAR_WIDTH,
+        data: ghostData,
+        // 引导线：在选中月份位置垂直贯穿绘图区，连接柱顶与图表顶部标签；置于柱体下层，被柱面遮挡的部分不可见
+        markLine: {
+          silent: true,
+          animation: false,
+          symbol: 'none',
+          label: { show: false },
+          lineStyle: { color: BAR_COLOR_ACTIVE, opacity: 0.35, width: 1, type: 'dashed' },
+          z: 1,
+          data: [{ xAxis: `${selectedMonthNum.value}月` }],
+        },
+      },
+    ],
+  }, { notMerge: true });
+};
+
+const handleResize = () => chart?.resize();
+
+/** 所选月份的全部记录：不含已报销记录，按 amount 降序排列 */
+const monthRecords = ref<RecordRecord[]>([]);
+/** 当前展示的记录条数：先展示 8 条，之后每次「查看全部」追加 10 条 */
+const visibleCount = ref(8);
+/** 当前展示的记录切片 */
+const visibleRecords = computed(() => monthRecords.value.slice(0, visibleCount.value));
+/** 是否仍有未展示的记录 */
+const hasMore = computed(() => visibleCount.value < monthRecords.value.length);
+
+/** 请求所选月份的全部记录，按 amount 降序排列 */
+const fetchMonthRecords = async () => {
+  const monthStart = dayjs().year(Number(statYear.value)).month(selectedMonthNum.value - 1).startOf('month');
+  const params: GetRecordQuery = {
+    startTime: monthStart.format('YYYY-MM-DD'),
+    endTime: monthStart.endOf('month').format('YYYY-MM-DD'),
+  };
+  const { success, data, msg } = await getRecords(params);
+  if (!success) {
+    showToast(msg || '获取月份记录失败');
+    return;
+  }
+  const list = data?.list ?? [];
+  // 过滤掉已报销记录，与统计图表的口径保持一致
+  monthRecords.value = [...list]
+    .filter((item) => !item.isReimbursed)
+    .sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0));
+  visibleCount.value = 8;
+};
+
+/** 「查看全部」：追加展示 10 条 */
+const handleViewMore = () => {
+  visibleCount.value += 10;
+};
+
+/** 所选月份的消费笔数（不含已报销记录） */
+const monthCount = computed(() => monthRecords.value.length);
+/** 所选月份的消费总额（不含已报销记录），保留两位小数 */
+const monthTotal = computed(() =>
+  Math.round(monthRecords.value.reduce((sum, item) => sum + (item.amount ?? 0), 0) * 100) / 100,
+);
+/** 上一个月的消费总额：来自所选年份的月度统计，所选月份为该年首月时无数据 */
+const prevMonthTotal = computed(() =>
+  monthlyStats.value.find((item) => item.month === selectedMonthNum.value - 1)?.total,
+);
+/** 与上月消费的差值：正数为多出，负数为少出；上月无数据时为 undefined */
+const monthDiff = computed(() =>
+  prevMonthTotal.value === undefined ? undefined : Math.round((monthTotal.value - prevMonthTotal.value) * 100) / 100,
+);
+/** 前 8 笔消费（amount 降序）占本月总消费的百分比，取整数 */
+const topSharePercent = computed(() => {
+  if (monthTotal.value === 0) return 0;
+  const topSum = monthRecords.value.slice(0, 8).reduce((sum, item) => sum + (item.amount ?? 0), 0);
+  return Math.round((topSum / monthTotal.value) * 100);
+});
+
+/** 柱体点击：选中对应月份，与顶部选择器联动 */
+const handleChartClick = (params: echarts.ECElementEvent) => {
+  if (params.componentType !== 'series' || params.dataIndex === undefined) return;
+  selectedMonth.value = `${statYear.value}年${params.dataIndex + 1}月`;
+};
+
+watch(selectedMonth, () => {
+  renderChart();
+  fetchMonthRecords();
+});
+
+onMounted(() => {
+  if (!chartEl.value) return;
+  chart = echarts.init(chartEl.value);
+  window.addEventListener('resize', handleResize);
+  chart.on('click', handleChartClick);
+  renderChart();
+  fetchMonthRecords();
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize);
+  chart?.dispose();
+  chart = null;
+});
 </script>
 
 <template>
-
+  <div class="absolute inset-0 bg-#f7f8fa flex flex-col of-auto hide-scrollbar">
+    <!-- 月份选择与月度消费柱形图：放在同一个 van-cell 中 -->
+    <van-cell-group inset class="mt-3! shrink-0">
+      <van-cell class="px-2.5!">
+        <div class="text-left text-#000/80">
+        <span
+          class="items-center gap-1 cursor-pointer"
+          @click="showMonthPicker = true"
+        >
+          {{ selectedMonth }}
+          <van-icon name="arrow-down" />
+        </span>
+        <!-- 月度消费总结：数字部分用主题色大字号强调 -->
+        <div class="mt-3 text-14px">
+          <div>
+            <span>{{ selectedMonthNum }}月，消费共</span>
+            <span class="mx-1 d-din-font text-20px text-#1989fa font-bold">{{ monthCount }}</span>
+            <span>笔，总计</span>
+            <span class="mx-1 d-din-font text-20px text-#1989fa font-bold">{{ monthTotal.toFixed(2) }}</span>
+            <span>元</span>
+          </div>
+          <div v-if="monthDiff !== undefined" class="mt-1 text-#606060">
+            <span>比上月{{ monthDiff >= 0 ? '多出' : '减少' }}</span>
+            <span class="mx-1 d-din-font text-20px text-#1989fa font-bold">{{ Math.abs(monthDiff).toFixed(2) }}</span>
+            <span>元</span>
+          </div>
+        </div>
+          <!-- 月度消费柱形图：固定高度，下方预留后续功能区 -->
+          <div ref="chartEl" class="mt-2 w-full h-60" />
+        </div>
+      </van-cell>
+    </van-cell-group>
+    <!-- 所选月份消费明细：按 amount 降序，先展示 8 条，可逐步展开 -->
+    <van-cell-group inset class="mt-3! shrink-0 pb-12">
+      <van-empty v-if="monthRecords.length === 0" description="该月暂无记录" />
+      <template v-else>
+        <!-- 排行说明 cell：展示消费集中度 -->
+        <van-cell>
+          <template #title>
+            <div class="text-20px font-bold my-1">消费排行</div>
+            <div class="mt-1 text-13px text-#969799">
+              前8笔占本月总消费的
+              <span class="d-din-font text-16px text-#1989fa font-bold">{{ topSharePercent }}%</span>
+            </div>
+          </template>
+        </van-cell>
+        <van-cell
+          v-for="record in visibleRecords"
+          :key="record.id"
+          :title="record.record || '未命名'"
+          :value="`¥${(record.amount ?? 0).toFixed(2)}`"
+          :label="dayjs(record.createdAt).format('M月D日 HH:mm')"
+        />
+        <van-cell v-if="hasMore" title="查看更多" title-class="text-center text-#1989fa" @click="handleViewMore" />
+      </template>
+    </van-cell-group>
+    <van-popup v-model:show="showMonthPicker" position="bottom" round>
+      <van-picker
+        :model-value="selectedValues"
+        :columns="monthColumns"
+        title="选择月份"
+        @confirm="onPickerConfirm"
+        @cancel="showMonthPicker = false"
+      />
+    </van-popup>
+  </div>
 </template>
 
 <style scoped>

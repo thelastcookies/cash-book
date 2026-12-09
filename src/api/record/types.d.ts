@@ -32,3 +32,15 @@ export interface RecordUpdateRequestRecord {
   amount?: number;
   isReimbursed?: boolean;
 }
+
+/** 年度统计查询参数 */
+export interface GetRecordStatQuery {
+  /** 统计年份，四位数字，如 2026 */
+  year: string;
+}
+
+/** 月度金额统计项：month 为月份（1-12），total 为该月 amount 总和（不含已报销记录） */
+export interface RecordMonthlyStat {
+  month: number;
+  total: number;
+}
