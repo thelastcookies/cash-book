@@ -227,9 +227,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="absolute inset-0 bg-#f7f8fa flex flex-col of-auto hide-scrollbar">
+  <div class="min-h-screen bg-#f7f8fa flex flex-col">
     <!-- 月份选择与月度消费柱形图：放在同一个 van-cell 中 -->
-    <van-cell-group inset class="mt-3! shrink-0">
+    <van-cell-group inset class="mt-3!">
       <van-cell class="px-2.5!">
         <div class="text-left text-#000/80">
         <span
@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
       </van-cell>
     </van-cell-group>
     <!-- 所选月份消费明细：按 amount 降序，先展示 8 条，可逐步展开 -->
-    <van-cell-group inset class="mt-3! shrink-0 pb-12">
+    <van-cell-group inset class="mt-3! pb-12">
       <van-empty v-if="monthRecords.length === 0" description="该月暂无记录" />
       <template v-else>
         <!-- 排行说明 cell：展示消费集中度 -->
@@ -283,6 +283,7 @@ onBeforeUnmount(() => {
         <van-cell v-if="hasMore" title="查看更多" title-class="text-center text-#1989fa" @click="handleViewMore" />
       </template>
     </van-cell-group>
+    <van-back-top right="20" bottom="20" />
     <van-popup v-model:show="showMonthPicker" position="bottom" round>
       <van-picker
         :model-value="selectedValues"

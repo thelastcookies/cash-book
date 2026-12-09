@@ -112,8 +112,8 @@ const handleDelete = async (id: number) => {
 </script>
 
 <template>
-  <div class="absolute inset-0 bg-#f7f8fa flex flex-col of-auto hide-scrollbar">
-    <div class="shrink-0 bg-white border-b border-#ebedf0 py-3">
+  <div class="min-h-screen bg-#f7f8fa flex flex-col">
+    <div class="bg-white border-b border-#ebedf0 py-3">
       <van-form @submit="onQuery">
         <van-cell-group inset>
           <van-field
@@ -175,7 +175,6 @@ const handleDelete = async (id: number) => {
         </van-cell-group>
       </template>
     </div>
-    <!-- 回到顶部：随页面滚动超过阈值后显示 -->
     <van-back-top right="20" bottom="20" />
     <van-popup v-model:show="showCalendar" position="bottom" round :style="{ height: '85%' }">
       <div class="flex flex-col h-full">
