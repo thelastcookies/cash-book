@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0](https://github.com/thelastcookies/cash-book/compare/v0.4.0...v0.5.0) (2026-12-09)
+
+
+### Features
+
+* 新增 record 标记功能 ([3a74af0](https://github.com/thelastcookies/cash-book/commit/3a74af08cd03b3ce05197a494f39836d843f3eeb))
+* 新增查询页面的返回顶部功能 ([90b23cf](https://github.com/thelastcookies/cash-book/commit/90b23cf44f87753ed06ca4e04ff44e8254059fae))
+* 新增记录的分析功能 ([ecb7985](https://github.com/thelastcookies/cash-book/commit/ecb79854a44e09ec0f79ce95a2aa0d3f153d308f))
+
 ## [0.4.0](https://github.com/thelastcookies/cash-book/compare/v0.3.0...v0.4.0) (2026-12-08)
 
 
