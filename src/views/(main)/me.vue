@@ -26,7 +26,6 @@ const version = __APP_VERSION__;
 </script>
 
 <template>
-  <!-- 绝对定位撑满父级 main（自动扣除 header 高度） -->
   <div class="absolute inset-0 bg-#f7f8fa flex flex-col">
     <!-- 账号信息 -->
     <van-cell-group inset title="账号">

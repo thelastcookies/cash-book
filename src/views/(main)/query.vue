@@ -91,8 +91,7 @@ const groupedRecords = computed(() => {
 </script>
 
 <template>
-  <!-- 绝对定位撑满父级 main（自动扣除 header 高度），整页不滚动，仅结果列表区域内部滚动 -->
-  <div class="absolute inset-0 bg-#f7f8fa flex flex-col">
+  <div class="absolute inset-0 bg-#f7f8fa flex flex-col of-auto hide-scrollbar">
     <div class="shrink-0 bg-white border-b border-#ebedf0 py-3">
       <van-form @submit="onQuery">
         <van-cell-group inset>
@@ -121,7 +120,7 @@ const groupedRecords = computed(() => {
         </div>
       </van-form>
     </div>
-    <div class="flex-1 min-h-0 overflow-y-auto hide-scrollbar pb-12">
+    <div class="flex-1 pb-12">
       <van-empty v-if="!queried" description="输入条件后点击查询" />
       <van-empty v-else-if="records.length === 0" description="暂无记录" />
       <template v-else>

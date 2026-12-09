@@ -22,7 +22,6 @@ const activePath = computed<string>({
         <van-tab v-for="tab in tabs" :key="tab.path" :title="tab.title" :name="tab.path" />
       </van-tabs>
     </header>
-    <!-- relative 供子页面绝对定位撑满并扣除 header 高度 -->
     <main class="relative flex-1 min-h-0 overflow-hidden">
       <router-view v-slot="{ Component }">
         <keep-alive>
