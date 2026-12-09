@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/thelastcookies/cash-book/compare/v0.5.0...v0.5.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* 修复移动端滚动异常 ([09604e3](https://github.com/thelastcookies/cash-book/commit/09604e3cb17675adacfbe58d80077cadef4611fe))
+
 ## [0.5.0](https://github.com/thelastcookies/cash-book/compare/v0.4.0...v0.5.0) (2026-12-09)
 
 
