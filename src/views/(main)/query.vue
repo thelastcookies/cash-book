@@ -157,7 +157,7 @@ const handleDelete = async (id: number) => {
               :value="`¥${(record.amount ?? 0).toFixed(2)}`"
               :label="dayjs(record.createdAt).format('HH:mm')"
               :title-class="record.isReimbursed ? 'line-through decoration-#909090' : ''"
-              :value-class="record.isReimbursed ? 'line-through decoration-#606060' : ''"
+              :value-class="record.isReimbursed ? 'line-through decoration-#606060 text-#606060!' : 'text-#606060!'"
             />
             <template #left>
               <van-button

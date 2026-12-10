@@ -46,7 +46,7 @@ const selectedMonthNum = computed(() => Number(selectedMonth.value.match(/年(\d
 
 const chartEl = ref<HTMLDivElement>();
 let chart: echarts.ECharts | null = null;
-/** 所选年份的月度统计，用于计算与上月的消费对比 */
+/** 所选年份的月度统计，用于计算与上月的支出对比 */
 const monthlyStats = ref<RecordMonthlyStat[]>([]);
 
 /** 柱体颜色：普通柱体为 Vant 主题蓝降低透明度后的浅蓝，选中柱体与标签用 Vant 主题蓝 */
@@ -67,7 +67,7 @@ const renderChart = async (): Promise<string | undefined> => {
   // 固定 y 轴上界：占位柱按此高度顶到图表顶部，同时为顶部标签预留展示空间
   const maxTotal = Math.max(...monthlyTotals.map((item) => item.total), 0);
   const yMax = maxTotal > 0 ? maxTotal * 1.25 : 100;
-  // 选中月份的总消费金额，用于图表顶部标签展示
+  // 选中月份的总支出金额，用于图表顶部标签展示
   const selectedTotal = monthlyTotals.find((item) => item.month === selectedMonthNum.value)?.total ?? 0;
   const seriesData = monthlyTotals.map((item) => {
     const isCurrent = item.month === selectedMonthNum.value;
@@ -91,10 +91,11 @@ const renderChart = async (): Promise<string | undefined> => {
           position: 'top' as const,
           offset: [labelOffsetX, 0],
           distance: 4,
-          formatter: `¥${selectedTotal}`,
+          formatter: `¥${selectedTotal.toLocaleString('zh-CN')}`,
           backgroundColor: BAR_COLOR_ACTIVE,
           color: '#FFF',
-          padding: [3, 6] as [number, number],
+          fontWeight: 'bold',
+          padding: [4, 5] as [number, number],
           borderRadius: 4,
         }
         : undefined,
@@ -113,7 +114,7 @@ const renderChart = async (): Promise<string | undefined> => {
     grid: { left: 12, right: 12, top: 36, bottom: 28 },
     series: [
       {
-        name: '总消费',
+        name: '总支出',
         type: 'bar',
         data: seriesData,
         barMaxWidth: BAR_WIDTH,
@@ -177,25 +178,25 @@ const handleViewMore = () => {
   visibleCount.value += 10;
 };
 
-/** 所选月份的消费笔数（不含已报销记录） */
+/** 所选月份的支出笔数（不含已报销记录） */
 const monthCount = computed(() => monthRecords.value.length);
-/** 所选月份的消费总额（不含已报销记录），保留两位小数 */
+/** 所选月份的支出总额（不含已报销记录），保留两位小数 */
 const monthTotal = computed(() =>
   Math.round(monthRecords.value.reduce((sum, item) => sum + (item.amount ?? 0), 0) * 100) / 100,
 );
-/** 上一个月的消费总额：来自所选年份的月度统计，所选月份为该年首月时无数据 */
+/** 上一个月的支出总额：来自所选年份的月度统计，所选月份为该年首月时无数据 */
 const prevMonthTotal = computed(() =>
   monthlyStats.value.find((item) => item.month === selectedMonthNum.value - 1)?.total,
 );
-/** 与上月消费的差值：正数为多出，负数为少出；上月无数据时为 undefined */
+/** 与上月支出的差值：正数为多出，负数为少出；上月无数据时为 undefined */
 const monthDiff = computed(() =>
   prevMonthTotal.value === undefined ? undefined : Math.round((monthTotal.value - prevMonthTotal.value) * 100) / 100,
 );
-/** 前 8 笔消费（amount 降序）占本月总消费的百分比，取整数 */
+/** 前 8 笔支出（amount 降序）占本月总支出的百分比 */
 const topSharePercent = computed(() => {
   if (monthTotal.value === 0) return 0;
   const topSum = monthRecords.value.slice(0, 8).reduce((sum, item) => sum + (item.amount ?? 0), 0);
-  return Math.round((topSum / monthTotal.value) * 100);
+  return Math.round((topSum / monthTotal.value) * 10000) / 100;
 });
 
 /** 数据刷新 loading 状态：切换月份请求期间展示遮罩 */
@@ -246,58 +247,74 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="min-h-screen bg-#f7f8fa flex flex-col">
-    <!-- 月份选择与月度消费柱形图：放在同一个 van-cell 中 -->
+    <!-- 月份选择与月度支出柱形图：放在同一个 van-cell 中 -->
     <van-cell-group inset class="mt-3!">
       <van-cell class="px-2.5!">
         <div class="text-left text-#000/80">
         <span
-          class="items-center gap-1 cursor-pointer"
+          class="items-center gap-1 cursor-pointer pl-1"
           @click="showMonthPicker = true"
         >
           {{ selectedMonth }}
-          <van-icon name="arrow-down" />
+          <BaseIcon
+            icon="i-mdi-chevron-down"
+            size="1"
+          />
         </span>
-        <!-- 月度消费总结：数字部分用主题色大字号强调 -->
-        <div class="mt-3 text-14px">
+        <!-- 月度支出总结：数字部分用主题色大字号强调 -->
+        <div class="mt-2 pl-2 text-14px">
           <div>
-            <span>{{ selectedMonthNum }}月，消费共</span>
-            <span class="mx-1 d-din-font text-20px text-#1989fa font-bold">{{ monthCount }}</span>
+            <span>{{ selectedMonthNum }}月，共支出</span>
+            <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{ monthCount }}</span>
             <span>笔，总计</span>
-            <span class="mx-1 d-din-font text-20px text-#1989fa font-bold">{{ monthTotal.toFixed(2) }}</span>
+            <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{ monthTotal.toFixed(2) }}</span>
             <span>元</span>
           </div>
           <div v-if="monthDiff !== undefined" class="mt-1 text-#606060">
             <span>比上月{{ monthDiff >= 0 ? '多出' : '减少' }}</span>
-            <span class="mx-1 d-din-font text-20px text-#1989fa font-bold">{{ Math.abs(monthDiff).toFixed(2) }}</span>
+            <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{ Math.abs(monthDiff).toFixed(2) }}</span>
             <span>元</span>
           </div>
         </div>
-          <!-- 月度消费柱形图：固定高度，下方预留后续功能区 -->
+          <!-- 月度支出柱形图：固定高度，下方预留后续功能区 -->
           <div ref="chartEl" class="mt-2 w-full h-60" />
         </div>
       </van-cell>
     </van-cell-group>
-    <!-- 所选月份消费明细：按 amount 降序，先展示 8 条，可逐步展开 -->
+    <!-- 所选月份支出明细：按 amount 降序，先展示 8 条，可逐步展开 -->
     <van-cell-group inset class="mt-3! pb-12">
       <van-empty v-if="monthRecords.length === 0" description="该月暂无记录" />
       <template v-else>
-        <!-- 排行说明 cell：展示消费集中度 -->
-        <van-cell>
+        <!-- 排行说明 cell：展示支出集中度；after:hidden 移除 vant 画在 ::after 上的底部分割线 -->
+        <van-cell class="after:hidden! pb-1!">
           <template #title>
-            <div class="text-20px font-bold my-1">消费排行</div>
+            <div class="text-20px font-bold my-1">支出排行</div>
             <div class="mt-1 text-13px text-#969799">
-              前8笔占本月总消费的
-              <span class="d-din-font text-16px text-#1989fa font-bold">{{ topSharePercent }}%</span>
+              前8笔占本月总支出的
+              <span class="d-din-font text-16px text-#1989fa">{{ topSharePercent }}%</span>
             </div>
           </template>
         </van-cell>
         <van-cell
-          v-for="record in visibleRecords"
+          v-for="(record, index) in visibleRecords"
           :key="record.id"
+          center
           :title="record.record || '未命名'"
           :value="`¥${(record.amount ?? 0).toFixed(2)}`"
           :label="dayjs(record.createdAt).format('M月D日 HH:mm')"
-        />
+          value-class="text-#606060!"
+        >
+          <!-- 编号置于左侧图标插槽，配合 center 属性相对整行垂直居中 -->
+          <template #icon>
+            <BaseIcon
+              v-if="index < 8"
+              :icon="`i-mdi-numeric-${index + 1}-circle-outline`"
+              size="1.2"
+              class="text-#606060 mr-2"
+            />
+            <span v-else class="w-4.8 text-center text-14px text-#606060 d-din-font mr-2">{{ index + 1 }}</span>
+          </template>
+        </van-cell>
         <van-cell v-if="hasMore" title="查看更多" title-class="text-center text-#1989fa" @click="handleViewMore" />
       </template>
     </van-cell-group>
