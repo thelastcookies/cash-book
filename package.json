@@ -33,6 +33,7 @@
     "@vitejs/plugin-vue": "^6.0.6",
     "@vue/tsconfig": "^0.9.1",
     "less": "^4.6.4",
+    "rollup-plugin-visualizer": "^7.3.0",
     "typescript": "~6.0.2",
     "unocss": "^66.6.8",
     "unplugin-auto-import": "^0.17.5",
