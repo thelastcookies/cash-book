@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/thelastcookies/cash-book/compare/v0.5.1...v0.6.0) (2026-12-10)
+
+
+### Features
+
+* 新增分析页面的排名编号，调整部分样式 ([2b56619](https://github.com/thelastcookies/cash-book/commit/2b56619917e6fe18d8ca87141b59cbd6589a3409))
+
 ## [0.5.1](https://github.com/thelastcookies/cash-book/compare/v0.5.0...v0.5.1) (2026-12-09)
 
 
