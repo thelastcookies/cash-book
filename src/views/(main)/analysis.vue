@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import * as echarts from 'echarts';
+// echarts 按需引入：统一从 utils/echarts 获取，只包含页面用到的图表与组件
+import echarts from '@/utils/echarts';
 import type { PickerOption } from 'vant';
 import type { GetRecordQuery, RecordMonthlyStat, RecordRecord } from '@/api/record/types';
 
