@@ -54,13 +54,12 @@ const BAR_COLOR_ACTIVE = '#1989FA';
 /** 柱体宽度上限，与各系列的 barMaxWidth 保持一致 */
 const BAR_WIDTH = 14;
 
-/** 拉取所选年份的月度统计并渲染柱形图 */
-const renderChart = async () => {
+/** 拉取所选年份的月度统计并渲染柱形图，失败时返回错误信息，成功返回 undefined */
+const renderChart = async (): Promise<string | undefined> => {
   if (!chart) return;
   const { success, data, msg } = await getRecordStatistics({ year: statYear.value });
   if (!success) {
-    showToast(msg || '获取统计失败');
-    return;
+    return msg || '获取统计失败';
   }
   const monthlyTotals = data ?? [];
   monthlyStats.value = monthlyTotals;
@@ -153,8 +152,8 @@ const visibleRecords = computed(() => monthRecords.value.slice(0, visibleCount.v
 /** 是否仍有未展示的记录 */
 const hasMore = computed(() => visibleCount.value < monthRecords.value.length);
 
-/** 请求所选月份的全部记录，按 amount 降序排列 */
-const fetchMonthRecords = async () => {
+/** 请求所选月份的全部记录并按 amount 降序排列，失败时返回错误信息，成功返回 undefined */
+const fetchMonthRecords = async (): Promise<string | undefined> => {
   const monthStart = dayjs().year(Number(statYear.value)).month(selectedMonthNum.value - 1).startOf('month');
   const params: GetRecordQuery = {
     startTime: monthStart.format('YYYY-MM-DD'),
@@ -162,8 +161,7 @@ const fetchMonthRecords = async () => {
   };
   const { success, data, msg } = await getRecords(params);
   if (!success) {
-    showToast(msg || '获取月份记录失败');
-    return;
+    return msg || '获取月份记录失败';
   }
   const list = data?.list ?? [];
   // 过滤掉已报销记录，与统计图表的口径保持一致
@@ -199,24 +197,43 @@ const topSharePercent = computed(() => {
   return Math.round((topSum / monthTotal.value) * 100);
 });
 
+/** 数据刷新 loading 状态：切换月份请求期间展示遮罩 */
+const dataLoading = ref(false);
+/** loading 延迟展示时长：请求快速返回时避免遮罩闪烁 */
+const LOADING_DELAY_MS = 300;
+
+/** 刷新图表与当月记录列表；withLoading 为 true 时延迟展示 loading 遮罩，错误提示在遮罩关闭后展示 */
+const refreshData = async (withLoading: boolean) => {
+  // 用局部变量保存定时器，避免并发刷新时旧调用的清理逻辑影响新调用的定时器
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (withLoading) {
+    timer = setTimeout(() => { dataLoading.value = true; }, LOADING_DELAY_MS);
+  }
+  const [chartError, listError] = await Promise.all([renderChart(), fetchMonthRecords()]);
+  // 请求结束：取消尚未触发的延迟定时器并关闭遮罩
+  clearTimeout(timer);
+  dataLoading.value = false;
+  const error = [chartError, listError].filter(Boolean).join('；');
+  if (error) {
+    showToast(error);
+  }
+};
+
 /** 柱体点击：选中对应月份，与顶部选择器联动 */
 const handleChartClick = (params: echarts.ECElementEvent) => {
   if (params.componentType !== 'series' || params.dataIndex === undefined) return;
   selectedMonth.value = `${statYear.value}年${params.dataIndex + 1}月`;
 };
 
-watch(selectedMonth, () => {
-  renderChart();
-  fetchMonthRecords();
-});
+// 切换月份时刷新数据，期间展示 loading
+watch(selectedMonth, () => refreshData(true));
 
 onMounted(() => {
   if (!chartEl.value) return;
   chart = echarts.init(chartEl.value);
   window.addEventListener('resize', handleResize);
   chart.on('click', handleChartClick);
-  renderChart();
-  fetchMonthRecords();
+  refreshData(false);
 });
 
 onBeforeUnmount(() => {
@@ -284,6 +301,12 @@ onBeforeUnmount(() => {
       </template>
     </van-cell-group>
     <van-back-top right="20" bottom="20" />
+    <!-- 数据刷新 loading 遮罩 -->
+    <van-overlay :show="dataLoading" class-name="bg-#000/10!">
+      <div class="h-full flex items-center justify-center">
+        <van-loading size="24px" color="#1989FA" vertical></van-loading>
+      </div>
+    </van-overlay>
     <van-popup v-model:show="showMonthPicker" position="bottom" round>
       <van-picker
         :model-value="selectedValues"
