@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/thelastcookies/cash-book/compare/v0.6.0...v0.7.0) (2026-12-17)
+
+
+### Features
+
+* 新增 record 详情页面以及 record 编辑功能 ([2e8ac5e](https://github.com/thelastcookies/cash-book/commit/2e8ac5ea8dd73b0feaf637cbfe1d2cddadf6a42d))
+
 ## [0.6.0](https://github.com/thelastcookies/cash-book/compare/v0.5.1...v0.6.0) (2026-12-10)
 
 
