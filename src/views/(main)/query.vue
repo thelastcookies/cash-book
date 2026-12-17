@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { GetRecordQuery, RecordRecord } from '@/api/record/types';
 
+const router = useRouter();
+
 /** 查询表单数据 */
 interface QueryForm {
   /** 关键词，对 record 字段做模糊匹配 */
@@ -84,10 +86,15 @@ const groupedRecords = computed(() => {
   const grouped = groupBy(records.value, (r: RecordRecord) => dayjs(r.createdAt).format('YYYY-MM-DD'));
   return Object.entries(grouped).map(([date, items]) => ({
     date,
-    label: dayjs(date).format('M月D日 ddd'),
+    label: dayjs(date).format('YYYY年M月D日 ddd'),
     items,
   }));
 });
+
+/** 点击记录跳转详情页 */
+const handleRouteToDetail = (record: RecordRecord) => {
+  router.push(`/detail/${record.id}`);
+};
 
 const handleToggleReimbursed = async (record: RecordRecord) => {
   const res = await updateRecord(record.id, { isReimbursed: !record.isReimbursed });
@@ -158,6 +165,7 @@ const handleDelete = async (id: number) => {
               :label="dayjs(record.createdAt).format('HH:mm')"
               :title-class="record.isReimbursed ? 'line-through decoration-#909090' : ''"
               :value-class="record.isReimbursed ? 'line-through decoration-#606060 text-#606060!' : 'text-#606060!'"
+              @click="handleRouteToDetail(record)"
             />
             <template #left>
               <van-button

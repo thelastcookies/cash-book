@@ -17,6 +17,12 @@ export interface RecordRecord {
   record?: string;
   amount?: number;
   isReimbursed?: boolean;
+  categoryId?: number | null;
+  /** 关联的分类信息，记录详情接口返回 */
+  category?: {
+    id: number;
+    name: string;
+  } | null;
 }
 
 export interface RecordRequestRecord {
@@ -31,6 +37,7 @@ export interface RecordUpdateRequestRecord {
   record?: string;
   amount?: number;
   isReimbursed?: boolean;
+  categoryId?: number | null;
 }
 
 /** 年度统计查询参数 */

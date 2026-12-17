@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { RecordRecord } from '@/api/record/types';
 
+const router = useRouter();
+
 const now = dayjs();
 
 const formData = reactive({
@@ -101,6 +103,11 @@ const onSubmit = async () => {
     showToast(res.msg || '保存失败');
   }
 };
+
+const handleRouteToDetail = (record: RecordRecord) => {
+  router.push(`/detail/${record.id}`);
+};
+
 </script>
 
 <template>
@@ -120,6 +127,7 @@ const onSubmit = async () => {
               :label="dayjs(record.createdAt).format('HH:mm')"
               :title-class="record.isReimbursed ? 'line-through decoration-#909090' : ''"
               :value-class="record.isReimbursed ? 'line-through decoration-#606060 text-#606060!' : 'text-#606060!'"
+              @click="handleRouteToDetail(record)"
             />
             <template #left>
               <van-button

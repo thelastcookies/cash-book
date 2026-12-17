@@ -4,6 +4,8 @@ import echarts from '@/utils/echarts';
 import type { PickerOption } from 'vant';
 import type { GetRecordQuery, RecordMonthlyStat, RecordRecord } from '@/api/record/types';
 
+const router = useRouter();
+
 const now = dayjs();
 
 /** 最早数据月份：与查询页的最小时间（2024-04-01）保持一致 */
@@ -178,6 +180,11 @@ const handleViewMore = () => {
   visibleCount.value += 10;
 };
 
+/** 点击记录跳转详情页 */
+const handleRouteToDetail = (record: RecordRecord) => {
+  router.push(`/detail/${record.id}`);
+};
+
 /** 所选月份的支出笔数（不含已报销记录） */
 const monthCount = computed(() => monthRecords.value.length);
 /** 所选月份的支出总额（不含已报销记录），保留两位小数 */
@@ -303,6 +310,7 @@ onBeforeUnmount(() => {
           :value="`¥${(record.amount ?? 0).toFixed(2)}`"
           :label="dayjs(record.createdAt).format('M月D日 HH:mm')"
           value-class="text-#606060!"
+          @click="handleRouteToDetail(record)"
         >
           <!-- 编号置于左侧图标插槽，配合 center 属性相对整行垂直居中 -->
           <template #icon>

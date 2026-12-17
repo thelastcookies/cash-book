@@ -9,16 +9,17 @@ const tabs = [
   { title: '我', path: '/me' },
 ];
 
-const activePath = computed<string>({
-  get: () => route.path,
-  set: (path: string) => router.push(path),
-});
+const activePath = computed(() => route.path);
+
+const onClickTab = (item: { name: string | number }) => {
+  router.push(String(item.name));
+};
 </script>
 
 <template>
   <div class="min-h-screen flex flex-col">
     <header class="shrink-0 bg-white pt-[env(safe-area-inset-top)]">
-      <van-tabs v-model:active="activePath">
+      <van-tabs :active="activePath" @click-tab="onClickTab">
         <van-tab v-for="tab in tabs" :key="tab.path" :title="tab.title" :name="tab.path" />
       </van-tabs>
     </header>
