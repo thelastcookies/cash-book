@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/thelastcookies/cash-book/compare/v0.8.0...v0.8.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* 修改支出分类图表样式 ([824fb1f](https://github.com/thelastcookies/cash-book/commit/824fb1f90537a7dbde0c7322f6dfb801fdaa787d))
+
 ## [0.8.0](https://github.com/thelastcookies/cash-book/compare/v0.7.0...v0.8.0) (2026-12-19)
 
 
