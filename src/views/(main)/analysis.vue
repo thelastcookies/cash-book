@@ -261,12 +261,13 @@ onMounted(() => {
           value-class="text-#606060!"
           @click="handleCategoryClick(item.categoryId)"
         >
-          <!-- 末尾箭头图标：随明细展开状态在向右与向下之间切换 -->
+          <!-- 末尾箭头图标：展开时向右箭头旋转 90 度变为向下，带过渡动画 -->
           <template #right-icon>
             <BaseIcon
-              :icon="expandedCategoryId === item.categoryId ? 'i-mdi-chevron-down' : 'i-mdi-chevron-right'"
-              size="1.2"
-              class="text-#969799"
+              icon="i-mdi-chevron-right"
+              size="1"
+              class="text-#606060 transition-transform duration-200"
+              :class="expandedCategoryId === item.categoryId ? 'rotate-90' : ''"
             />
           </template>
         </van-cell>
