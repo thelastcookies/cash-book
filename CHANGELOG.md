@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/thelastcookies/cash-book/compare/v0.7.0...v0.8.0) (2026-12-19)
+
+
+### Features
+
+* 新增分析页面的支出分类统计功能 ([c0d450c](https://github.com/thelastcookies/cash-book/commit/c0d450c4b2f2dad28aad11e44b0cd30b03b95489))
+
 ## [0.7.0](https://github.com/thelastcookies/cash-book/compare/v0.6.0...v0.7.0) (2026-12-17)
 
 
