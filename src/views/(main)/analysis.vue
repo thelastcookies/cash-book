@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// echarts 按需引入：统一从 utils/echarts 获取，只包含页面用到的图表与组件
-import echarts from '@/utils/echarts';
 import type { PickerOption } from 'vant';
 import type { GetRecordQuery, RecordMonthlyStat, RecordRecord } from '@/api/record/types';
+import type { CategoryStatItem } from '@/components/analysis/types';
 
 const router = useRouter();
 
@@ -46,106 +45,17 @@ const statYear = computed(() => selectedMonth.value.slice(0, 4));
 /** 所选月份的月份数字（1-12），从「2026年12月」格式中解析 */
 const selectedMonthNum = computed(() => Number(selectedMonth.value.match(/年(\d+)月/)?.[1] ?? 0));
 
-const chartEl = ref<HTMLDivElement>();
-let chart: echarts.ECharts | null = null;
-/** 所选年份的月度统计，用于计算与上月的支出对比 */
+/** 所选年份的月度统计，用于柱形图展示与计算和上月的支出对比 */
 const monthlyStats = ref<RecordMonthlyStat[]>([]);
 
-/** 柱体颜色：普通柱体为 Vant 主题蓝降低透明度后的浅蓝，选中柱体与标签用 Vant 主题蓝 */
-const BAR_COLOR = 'rgba(25, 137, 250, 0.4)';
-const BAR_COLOR_ACTIVE = '#1989FA';
-/** 柱体宽度上限，与各系列的 barMaxWidth 保持一致 */
-const BAR_WIDTH = 14;
-
-/** 拉取所选年份的月度统计并渲染柱形图，失败时返回错误信息，成功返回 undefined */
-const renderChart = async (): Promise<string | undefined> => {
-  if (!chart) return;
+/** 拉取所选年份的月度统计存入 monthlyStats，失败时返回错误信息，成功返回 undefined */
+const fetchStatistics = async (): Promise<string | undefined> => {
   const { success, data, msg } = await getRecordStatistics({ year: statYear.value });
   if (!success) {
     return msg || '获取统计失败';
   }
-  const monthlyTotals = data ?? [];
-  monthlyStats.value = monthlyTotals;
-  // 固定 y 轴上界：占位柱按此高度顶到图表顶部，同时为顶部标签预留展示空间
-  const maxTotal = Math.max(...monthlyTotals.map((item) => item.total), 0);
-  const yMax = maxTotal > 0 ? maxTotal * 1.25 : 100;
-  // 选中月份的总支出金额，用于图表顶部标签展示
-  const selectedTotal = monthlyTotals.find((item) => item.month === selectedMonthNum.value)?.total ?? 0;
-  const seriesData = monthlyTotals.map((item) => {
-    const isCurrent = item.month === selectedMonthNum.value;
-    return {
-      value: item.total,
-      itemStyle: { color: isCurrent ? BAR_COLOR_ACTIVE : BAR_COLOR },
-    };
-  });
-  // 标签水平偏移：首尾月份的柱体贴近图表边缘，标签向图内平移半个柱宽避免被画布裁剪，其余月份不偏移
-  const labelOffsetX: number =
-    selectedMonthNum.value === 1 ? BAR_WIDTH : selectedMonthNum.value === monthlyTotals.length ? - BAR_WIDTH : 0;
-  // 占位系列数据：每个月份一根与图表上界齐平的透明柱体，作为整列高度的点击热区；选中月份额外挂载顶部标签
-  const ghostData = monthlyTotals.map((item) => {
-    const isCurrent = item.month === selectedMonthNum.value;
-    return {
-      value: yMax,
-      itemStyle: { color: 'transparent' },
-      label: isCurrent
-        ? {
-          show: true,
-          position: 'top' as const,
-          offset: [labelOffsetX, 0],
-          distance: 4,
-          formatter: `¥${selectedTotal.toLocaleString('zh-CN')}`,
-          backgroundColor: BAR_COLOR_ACTIVE,
-          color: '#FFF',
-          fontWeight: 'bold',
-          padding: [4, 5] as [number, number],
-          borderRadius: 4,
-        }
-        : undefined,
-    };
-  });
-  chart.setOption({
-    // 柱状图必须显式声明坐标轴；y 轴仅用于数据映射，不做视觉展示
-    yAxis: { show: false, max: yMax },
-    xAxis: {
-      type: 'category',
-      data: monthlyTotals.map((item) => `${item.month}月`),
-      axisLine: { show: false },
-      axisTick: { show: false },
-      axisLabel: { color: '#969799' },
-    },
-    grid: { left: 12, right: 12, top: 36, bottom: 28 },
-    series: [
-      {
-        name: '总支出',
-        type: 'bar',
-        data: seriesData,
-        barMaxWidth: BAR_WIDTH,
-        // 柱体圆角贴合 Vant 圆角风格
-        itemStyle: { borderRadius: 8 },
-      },
-      {
-        // 占位系列：透明柱体与主柱体同槽重叠，整列高度均可响应点击；关闭动画，让标签直接出现
-        type: 'bar',
-        barGap: '-100%',
-        animation: false,
-        barMaxWidth: BAR_WIDTH,
-        data: ghostData,
-        // 引导线：在选中月份位置垂直贯穿绘图区，连接柱顶与图表顶部标签；置于柱体下层，被柱面遮挡的部分不可见
-        markLine: {
-          silent: true,
-          animation: false,
-          symbol: 'none',
-          label: { show: false },
-          lineStyle: { color: BAR_COLOR_ACTIVE, opacity: 0.35, width: 1, type: 'dashed' },
-          z: 1,
-          data: [{ xAxis: `${selectedMonthNum.value}月` }],
-        },
-      },
-    ],
-  }, { notMerge: true });
+  monthlyStats.value = data ?? [];
 };
-
-const handleResize = () => chart?.resize();
 
 /** 所选月份的全部记录：不含已报销记录，按 amount 降序排列 */
 const monthRecords = ref<RecordRecord[]>([]);
@@ -170,8 +80,8 @@ const fetchMonthRecords = async (): Promise<string | undefined> => {
   const list = data?.list ?? [];
   // 过滤掉已报销记录，与统计图表的口径保持一致
   monthRecords.value = [...list]
-    .filter((item) => !item.isReimbursed)
-    .sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0));
+  .filter((item) => !item.isReimbursed)
+  .sort((a, b) => (b.amount ?? 0) - (a.amount ?? 0));
   visibleCount.value = 8;
 };
 
@@ -183,6 +93,50 @@ const handleViewMore = () => {
 /** 点击记录跳转详情页 */
 const handleRouteToDetail = (record: RecordRecord) => {
   router.push(`/detail/${record.id}`);
+};
+
+/** 当月分类统计：未指定分类的记录不参与统计，按总额降序排列 */
+const categoryStats = computed<CategoryStatItem[]>(() => {
+  const grouped = new Map<number, RecordRecord[]>();
+  for (const record of monthRecords.value) {
+    if (record.categoryId === undefined || record.categoryId === null || !record.category) continue;
+    const list = grouped.get(record.categoryId) ?? [];
+    list.push(record);
+    grouped.set(record.categoryId, list);
+  }
+  return Array.from(grouped.entries())
+  .map(([categoryId, records]) => ({
+    categoryId,
+    name: records[0]?.category?.name ?? '',
+    total: Math.round(records.reduce((sum, item) => sum + (item.amount ?? 0), 0) * 100) / 100,
+    records,
+  }))
+  .sort((a, b) => b.total - a.total);
+});
+
+/** 当前展开明细的分类 ID，undefined 表示全部收起 */
+const expandedCategoryId = ref<number>();
+
+/** 点击分类：再次点击同一分类时收起 */
+const handleCategoryClick = (categoryId: number) => {
+  expandedCategoryId.value = expandedCategoryId.value === categoryId ? undefined : categoryId;
+};
+
+/** 饼图扇区点击：联动展开对应分类的明细列表并滚动到该分类的位置 */
+const handlePieSelect = (categoryId: number) => {
+  // 收起操作不需要滚动，仅展开时定位到对应分类
+  const willExpand = expandedCategoryId.value !== categoryId;
+  handleCategoryClick(categoryId);
+  if (!willExpand) return;
+  // 等待展开的明细渲染完成后再平滑滚动到对应分类 cell
+  nextTick(() => {
+    document.getElementById(`category-${categoryId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+};
+
+/** 柱形图柱体点击：选中对应月份，与顶部选择器联动 */
+const handleBarSelect = (month: number) => {
+  selectedMonth.value = `${statYear.value}年${month}月`;
 };
 
 /** 所选月份的支出笔数（不含已报销记录） */
@@ -211,44 +165,32 @@ const dataLoading = ref(false);
 /** loading 延迟展示时长：请求快速返回时避免遮罩闪烁 */
 const LOADING_DELAY_MS = 300;
 
-/** 刷新图表与当月记录列表；withLoading 为 true 时延迟展示 loading 遮罩，错误提示在遮罩关闭后展示 */
+/** 刷新页面数据；withLoading 为 true 时延迟展示 loading 遮罩，错误提示在遮罩关闭后展示 */
 const refreshData = async (withLoading: boolean) => {
   // 用局部变量保存定时器，避免并发刷新时旧调用的清理逻辑影响新调用的定时器
   let timer: ReturnType<typeof setTimeout> | undefined;
   if (withLoading) {
     timer = setTimeout(() => { dataLoading.value = true; }, LOADING_DELAY_MS);
   }
-  const [chartError, listError] = await Promise.all([renderChart(), fetchMonthRecords()]);
+  // 并行拉取统计数据与当月记录；两个图表组件各自监听 props 自动重渲染
+  const [statError, listError] = await Promise.all([fetchStatistics(), fetchMonthRecords()]);
   // 请求结束：取消尚未触发的延迟定时器并关闭遮罩
   clearTimeout(timer);
   dataLoading.value = false;
-  const error = [chartError, listError].filter(Boolean).join('；');
+  const error = [statError, listError].filter(Boolean).join('；');
   if (error) {
     showToast(error);
   }
 };
 
-/** 柱体点击：选中对应月份，与顶部选择器联动 */
-const handleChartClick = (params: echarts.ECElementEvent) => {
-  if (params.componentType !== 'series' || params.dataIndex === undefined) return;
-  selectedMonth.value = `${statYear.value}年${params.dataIndex + 1}月`;
-};
-
-// 切换月份时刷新数据，期间展示 loading
-watch(selectedMonth, () => refreshData(true));
-
-onMounted(() => {
-  if (!chartEl.value) return;
-  chart = echarts.init(chartEl.value);
-  window.addEventListener('resize', handleResize);
-  chart.on('click', handleChartClick);
-  refreshData(false);
+// 切换月份时刷新数据，期间展示 loading；同时清除分类明细的展开状态
+watch(selectedMonth, () => {
+  expandedCategoryId.value = undefined;
+  refreshData(true);
 });
 
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', handleResize);
-  chart?.dispose();
-  chart = null;
+onMounted(() => {
+  refreshData(false);
 });
 </script>
 
@@ -268,25 +210,79 @@ onBeforeUnmount(() => {
             size="1"
           />
         </span>
-        <!-- 月度支出总结：数字部分用主题色大字号强调 -->
-        <div class="mt-2 pl-2 text-14px">
-          <div>
-            <span>{{ selectedMonthNum }}月，共支出</span>
-            <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{ monthCount }}</span>
-            <span>笔，总计</span>
-            <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{ monthTotal.toFixed(2) }}</span>
-            <span>元</span>
+          <!-- 月度支出总结：数字部分用主题色大字号强调 -->
+          <div class="mt-2 pl-2 text-14px">
+            <div>
+              <span>{{ selectedMonthNum }}月，共支出</span>
+              <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{ monthCount }}</span>
+              <span>笔，总计</span>
+              <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{
+                  monthTotal.toFixed(2)
+                }}</span>
+              <span>元</span>
+            </div>
+            <div v-if="monthDiff !== undefined" class="mt-1 text-#606060">
+              <span>比上月{{ monthDiff >= 0 ? '多出' : '减少' }}</span>
+              <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{
+                  Math.abs(monthDiff).toFixed(2)
+                }}</span>
+              <span>元</span>
+            </div>
           </div>
-          <div v-if="monthDiff !== undefined" class="mt-1 text-#606060">
-            <span>比上月{{ monthDiff >= 0 ? '多出' : '减少' }}</span>
-            <span class="mx-1 d-din-font text-20px leading-20px text-#1989fa font-bold">{{ Math.abs(monthDiff).toFixed(2) }}</span>
-            <span>元</span>
-          </div>
-        </div>
           <!-- 月度支出柱形图：固定高度，下方预留后续功能区 -->
-          <div ref="chartEl" class="mt-2 w-full h-60" />
+          <MonthlyBarChart
+            class="mt-2 w-full h-60"
+            :stats="monthlyStats"
+            :selected-month="selectedMonthNum"
+            @select="handleBarSelect"
+          />
         </div>
       </van-cell>
+    </van-cell-group>
+    <!-- 支出分类：分类占比饼图与分类总额列表，点击分类展开该分类下的具体记录 -->
+    <van-cell-group inset class="mt-3!">
+      <van-cell class="after:hidden!">
+        <template #title>
+          <div class="text-20px font-bold my-1">支出分类</div>
+        </template>
+      </van-cell>
+      <CategoryPieChart
+        class="w-full h-60 px-2"
+        :stats="categoryStats"
+        :active-category-id="expandedCategoryId"
+        @select="handlePieSelect"
+      />
+      <template v-for="item in categoryStats" :key="item.categoryId">
+        <van-cell
+          center
+          :id="`category-${item.categoryId}`"
+          :title="item.name"
+          :value="`¥${item.total.toFixed(2)}(${item.records.length}笔)`"
+          value-class="text-#606060!"
+          @click="handleCategoryClick(item.categoryId)"
+        >
+          <!-- 末尾箭头图标：随明细展开状态在向右与向下之间切换 -->
+          <template #right-icon>
+            <BaseIcon
+              :icon="expandedCategoryId === item.categoryId ? 'i-mdi-chevron-down' : 'i-mdi-chevron-right'"
+              size="1.2"
+              class="text-#969799"
+            />
+          </template>
+        </van-cell>
+        <template v-if="expandedCategoryId === item.categoryId">
+          <van-cell
+            v-for="record in item.records"
+            :key="record.id"
+            :title="record.record || '未命名'"
+            :value="`¥${(record.amount ?? 0).toFixed(2)}`"
+            :label="dayjs(record.createdAt).format('M月D日 HH:mm')"
+            title-class="text-#606060 pl-2!"
+            value-class="text-#606060! pr-4!"
+            @click="handleRouteToDetail(record)"
+          />
+        </template>
+      </template>
     </van-cell-group>
     <!-- 所选月份支出明细：按 amount 降序，先展示 8 条，可逐步展开 -->
     <van-cell-group inset class="mt-3! pb-12">
