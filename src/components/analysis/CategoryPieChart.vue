@@ -60,7 +60,7 @@ const renderChart = () => {
         // 扇区圆角与白色描边贴合卡片风格
         itemStyle: { borderRadius: 6, borderColor: '#FFF', borderWidth: 2 },
         label: {
-          formatter: '{b}\n{d}%',
+          formatter: '{b}\n{ratio|{d}%}',
           // 标签对齐到图表边缘，edgeDistance 为距边缘的最小间距
           alignTo: 'edge',
           minMargin: 5,
@@ -68,6 +68,12 @@ const renderChart = () => {
           // @ts-ignore
           minMargin: 5,
           lineHeight: 15,
+          rich: {
+            ratio: {
+              fontSize: 10,
+              color: '#666'
+            }
+          }
         },
         labelLine: {
           length: 15,
